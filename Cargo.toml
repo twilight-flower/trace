@@ -8,7 +8,7 @@ edition = "2021"
 [dependencies]
 
 # Matrix SDK and directly-related tools
-matrix-sdk = { version = "0.16.0", features = ["bundled-sqlite", "e2e-encryption", "rustls-tls"], default-features = false }
+matrix-sdk = { version = "0.16.0", default-features = false, features = ["automatic-room-key-forwarding", "bundled-sqlite", "e2e-encryption", "rustls-tls"] } # Disabled: native-tls, sqlite
 
 anyhow = "1.0.101"
 futures = "0.3.32"
