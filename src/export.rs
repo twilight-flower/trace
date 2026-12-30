@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use crate::{get_rooms_info, RoomWithCachedInfo};
 
-use chrono::{DateTime, SecondsFormat};
+use jiff::Timestamp;
 use matrix_sdk::{
     deserialized_responses::TimelineEvent,
     room::MessagesOptions,
@@ -125,6 +125,14 @@ fn messages_to_json(events: &Vec<TimelineEvent>) -> String {
     serde_json::to_string_pretty(&events_to_export).unwrap()
 }
 
+fn format_timestamp(timestamp_millis: i64) -> String {
+    // Maybe add an option to use local timezones instead of UTC, at some point?
+    match Timestamp::from_millisecond(timestamp_millis) {
+        Ok(timestamp) => format!("{timestamp:.3}"),
+        Err(_) => format!("Millisecond timestamp {timestamp_millis}"),
+    }
+}
+
 async fn user_id_to_string_representation(
     user_ids_to_string_representations: &mut HashMap<String, String>,
     room_info: &RoomWithCachedInfo,
@@ -175,7 +183,7 @@ async fn messages_to_txt(
         };
 
         let event_timestamp_millis = event_deserialized.origin_server_ts().0.into();
-        let event_timestamp_string_representation = DateTime::from_timestamp_millis(event_timestamp_millis).unwrap_or_else(|| panic!("Found message with millisecond timestamp {event_timestamp_millis}, which can't be converted to datetime.")).to_rfc3339_opts(SecondsFormat::Millis, true); // Add real error-handling, and also an option to use local time zones
+        let event_timestamp_string_representation = format_timestamp(event_timestamp_millis);
 
         let event_sender_id = event_deserialized.sender();
         let event_sender_string_representation = user_id_to_string_representation(
@@ -314,4 +322,35 @@ pub async fn export(
     }
 
     Ok(())
+}
+
+///////////////
+//   Tests   //
+///////////////
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_timestamp_always_shows_milliseconds() {
+        assert_eq!(format_timestamp(0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(
+            format_timestamp(1_700_000_010_000),
+            "2023-11-14T22:13:30.000Z"
+        );
+        assert_eq!(
+            format_timestamp(1_709_210_096_789),
+            "2024-02-29T12:34:56.789Z"
+        );
+    }
+
+    #[test]
+    fn format_timestamp_tolerates_out_of_range_input() {
+        // The largest integer Matrix permits
+        assert_eq!(
+            format_timestamp(9_007_199_254_740_991),
+            "Millisecond timestamp 9007199254740991"
+        );
+    }
 }
