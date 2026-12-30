@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use inquire::{Confirm, InquireError, Password};
 use trace::{
     nonfirst_login, normalize_user_id, user_id_to_crypto_store_path, ExportOutputFormat,
     RoomWithCachedInfo, SessionsFile,
@@ -23,7 +24,6 @@ use matrix_sdk::{
     },
     Client,
 };
-use rpassword::read_password;
 use serde::Serialize;
 
 //////////////
@@ -198,29 +198,33 @@ async fn handle_verification_request(
                                     "Attempting verification. SAS decimals: {}, {}, {}",
                                     decimals.0, decimals.1, decimals.2
                                 );
-                                println!("Do these decimals match those shown on the other side of the verification? (Y)es/(N)o/(C)ancel");
-                                loop {
-                                    let input: String = text_io::read!();
-                                    match input.trim().to_ascii_lowercase().as_ref() {
-                                        "y" | "yes" => {
-                                            sas_verification.confirm().await?;
-                                            println!("Verified. Make sure verification has finished on the other end, then ctrl-c out.");
-                                            // Add checking to ensure verification succeeds on the remote end as well before breaking
-                                            break;
-                                        }
-                                        "n" | "no" => {
-                                            sas_verification.mismatch().await?;
-                                            println!("Verification failed due to string mismatch.");
-                                            break;
-                                        }
-                                        "c" | "cancel" => {
-                                            sas_verification.cancel().await?;
-                                            println!("Canceled verification attempt.");
-                                            break;
-                                        }
-                                        _ => println!(
-                                            "Input '{input}' not recognized. Please try again.",
-                                        ),
+                                let decimals_match = Confirm::new("Do these decimals match those shown on the other side of the verification?")
+                                    .with_help_message("(Y)es / (N)o, or Esc to cancel.")
+                                    .prompt();
+                                match decimals_match {
+                                    Ok(true) => {
+                                        sas_verification.confirm().await?;
+                                        println!("Verified. Make sure verification has finished on the other end, then ctrl-c out.");
+                                        // Add checking to ensure verification succeeds on the remote end as well before breaking
+                                        break;
+                                    }
+                                    Ok(false) => {
+                                        sas_verification.mismatch().await?;
+                                        println!("Verification failed due to string mismatch.");
+                                        break;
+                                    }
+                                    Err(
+                                        InquireError::OperationCanceled
+                                        | InquireError::OperationInterrupted,
+                                    ) => {
+                                        sas_verification.cancel().await?;
+                                        println!("Canceled verification attempt.");
+                                        break;
+                                    }
+                                    Err(e) => {
+                                        sas_verification.cancel().await?;
+                                        println!("Error encountered during verification: {e}.");
+                                        break;
                                     }
                                 }
                             }
@@ -361,8 +365,11 @@ async fn session_login(
         // Replace this with real error-handling.
     }
 
-    println!("Please input password for account {normalized_user_id}.");
-    let password = read_password().unwrap();
+    let password = Password::new(&format!(
+        "Please input password for account {normalized_user_id}."
+    ))
+    .without_confirmation()
+    .prompt()?;
     println!("Attempting login to account {normalized_user_id}.");
 
     let user = UserId::parse(&normalized_user_id)?;
