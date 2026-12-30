@@ -246,7 +246,9 @@ pub fn logout_local(
     if store_path_parent.read_dir()?.next().is_none() {
         remove_dir_all(store_path_parent)?;
     }
-    sessions_file.delete_session(user_id).unwrap();
+    sessions_file
+        .delete_session(&normalize_user_id(user_id))
+        .unwrap();
 
     Ok(())
 }

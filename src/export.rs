@@ -195,31 +195,28 @@ async fn messages_to_txt(
                     Some(unredacted_room_message) => match &unredacted_room_message.content.msgtype
                     {
                         // Possibly revisit here at some point to add more detail beyond the body into various of these formats
-                        MessageType::Audio(e) => format!(
-                            "{event_prefix} [Audio; textual representation: {}]",
-                            &e.body
-                        ),
-                        MessageType::Emote(e) => format!("{event_prefix} *{}*", &e.body), // Think harder about whether asterisks are the correct representation here
+                        MessageType::Audio(e) => {
+                            format!("{event_prefix} [Audio; textual representation: {}]", e.body)
+                        }
+                        MessageType::Emote(e) => format!("{event_prefix} *{}*", e.body), // Think harder about whether asterisks are the correct representation here
                         MessageType::File(e) => {
-                            format!("{event_prefix} [File; textual representation: {}]", &e.body)
+                            format!("{event_prefix} [File; textual representation: {}]", e.body)
                         } // In the longer term maybe include filename directly? But currently it seems like the textual representation is the main thing that's actually used to encode the filename
-                        MessageType::Image(e) => format!(
-                            "{event_prefix} [Image; textual representation: {}]",
-                            &e.body
-                        ),
+                        MessageType::Image(e) => {
+                            format!("{event_prefix} [Image; textual representation: {}]", e.body)
+                        }
                         MessageType::Location(e) => format!(
                             "{event_prefix} [Location; geo URI: {}; textual representation: {}]",
-                            &e.geo_uri, &e.body
+                            e.geo_uri, e.body
                         ),
-                        MessageType::Notice(e) => format!("{event_prefix} [{}]", &e.body), // Think harder about whether brackets are the correct representation here
+                        MessageType::Notice(e) => format!("{event_prefix} [{}]", e.body), // Think harder about whether brackets are the correct representation here
                         MessageType::ServerNotice(e) => {
-                            format!("{event_prefix} [Server notice: {}]", &e.body)
+                            format!("{event_prefix} [Server notice: {}]", e.body)
                         }
-                        MessageType::Text(e) => format!("{event_prefix} {}", &e.body),
-                        MessageType::Video(e) => format!(
-                            "{event_prefix} [Video; textual representation: {}]",
-                            &e.body
-                        ),
+                        MessageType::Text(e) => format!("{event_prefix} {}", e.body),
+                        MessageType::Video(e) => {
+                            format!("{event_prefix} [Video; textual representation: {}]", e.body)
+                        }
                         MessageType::VerificationRequest(e) => format!(
                             "{event_prefix} [Verification request sent to {}]",
                             user_id_to_string_representation(
