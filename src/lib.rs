@@ -159,6 +159,7 @@ pub async fn nonfirst_login(
     let client = Client::builder()
         .server_name(user.server_name())
         .sqlite_store(store_path, None)
+        .with_event_cache(false)
         .build()
         .await?;
     client
